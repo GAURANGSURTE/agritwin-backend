@@ -6,6 +6,8 @@
 > reference (API docs, deployment, project structure). For training a
 > real AI model on a real dataset, see `DATASETS.md`.
 
+Or if you are new in this field and don't know any of it and installations then just install Antigravity and by uploading the AgriTwin's files tell its LLM to run the respected project it will run and you won't have the burden of understanding everything - Yours AgriTwin Team
+
 This package contains:
 - `frontend/index.html` — the complete website (landing page, register/
   login, farmer dashboard, admin console) in a single file, wired to
@@ -221,3 +223,5 @@ agritwin-backend/
   connection at send-time.
 - The scheduler runs inside the same process as the web server for
   simplicity; for real production traffic, split it into its own worker.
+
+@AgriTwin Team - Gaurang Surte, Sarvesh Kilje, Swayam Hull, Pradip Nighot
