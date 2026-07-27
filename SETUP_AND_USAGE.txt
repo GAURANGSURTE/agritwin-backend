@@ -1,0 +1,224 @@
+====================================================================
+AGRITWIN - SETUP AND USAGE GUIDE (plain text version)
+====================================================================
+This file walks through, step by step: installing the backend,
+connecting the frontend to it, and turning on the daily automatic
+weather SMS. For API-level detail see README.md. For AI model
+training see DATASETS.md.
+
+
+--------------------------------------------------------------------
+PART 1: INSTALL AND RUN THE BACKEND
+--------------------------------------------------------------------
+
+1. Install Python 3.10+ and MySQL (or use SQLite for a quick local
+   test - see step 3).
+
+2. Open a terminal in the "agritwin-backend" folder and run:
+
+       python -m venv venv
+       source venv/bin/activate          (Windows: venv\Scripts\activate)
+       pip install -r requirements.txt
+
+3. Copy the environment template and fill it in:
+
+       cp .env.example .env
+
+   Open .env in a text editor and set, at minimum:
+
+       DATABASE_URL
+           For MySQL:  mysql+pymysql://USER:PASSWORD@HOST:3306/agritwin
+           For a quick local test with no MySQL install:
+                       sqlite:///dev.db
+
+       OPENWEATHER_API_KEY
+           Free key from https://openweathermap.org/api
+           (Sign up -> API keys tab -> copy the default key.
+            New keys can take up to 2 hours to activate.)
+
+       SMS_PROVIDER
+           "twilio" or "msg91" - pick one, fill in its section below.
+
+       TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM_NUMBER
+           From https://console.twilio.com  (Account SID + Auth Token
+           are on the dashboard homepage; buy/verify a phone number
+           under Phone Numbers -> Manage -> Buy a number for
+           TWILIO_FROM_NUMBER.)
+
+       ANTHROPIC_API_KEY
+           From https://console.anthropic.com/settings/keys
+           (only needed for the SMS chatbot + translation fallback -
+            the app runs fine without it, those two features just
+            won't work.)
+
+4. Start the backend:
+
+       python app.py
+
+   You should see:  Running on http://127.0.0.1:5000
+   Test it worked by opening this URL in a browser (or curl):
+
+       http://localhost:5000/api/health
+
+   You should see:  {"status": "ok", "service": "AgriTwin backend"}
+
+
+--------------------------------------------------------------------
+PART 2: CONNECT AND OPEN THE WEBSITE (FRONTEND)
+--------------------------------------------------------------------
+
+The website is a single file: frontend/index.html
+It talks to the backend over the API_BASE URL set near the top of
+its <script> tag (defaults to http://localhost:5000/api).
+
+OPTION A - Just open it locally (fastest, good for a demo):
+    Double-click frontend/index.html, or open it directly in your
+    browser via File -> Open. As long as the backend from Part 1 is
+    running on localhost:5000, it will connect automatically.
+
+OPTION B - Serve it properly (recommended, avoids browser file://
+restrictions on some systems):
+    cd frontend
+    python -m http.server 8080
+    Then open http://localhost:8080 in your browser.
+
+OPTION C - Point it at a deployed backend (e.g. after deploying to
+Render per README.md section 5):
+    Open frontend/index.html in a text editor, find this line near
+    the top of the <script> tag:
+
+        const API_BASE = window.AGRITWIN_API_BASE || "http://localhost:5000/api";
+
+    Change "http://localhost:5000/api" to your deployed backend's
+    URL, e.g. "https://agritwin-backend.onrender.com/api", save, and
+    re-open the file (or re-deploy it to Vercel/Netlify/GitHub Pages
+    as a static file - it needs no build step).
+
+USING THE WEBSITE:
+    1. Click "Register your farm" - fill in name, mobile number,
+       password, state, crop, and (recommended) upload a farm photo.
+       Click "Use my location" to auto-fill GPS coordinates so
+       weather features work.
+    2. You're logged in automatically after registering. The
+       Overview tab shows your latest recommendation and weather.
+    3. Go to "Upload & Diagnose" any time to upload a new crop photo
+       - this triggers the AI check and sends you an SMS immediately.
+    4. "Weather" shows live conditions and any severe-weather warning
+       for the next few days.
+    5. "SMS History" shows every message sent to your phone, and has
+       a "Send me a test SMS" button useful for demos.
+    6. "Settings" lets you update your profile or re-upload a photo.
+    7. If your account is an admin (see README.md "Creating an admin
+       account"), an "Admin" tab appears with the farmer directory
+       and stats.
+
+
+--------------------------------------------------------------------
+PART 3: SEND DAILY WEATHER-PREDICTION SMS AUTOMATICALLY
+--------------------------------------------------------------------
+
+This is the automated job described in the project spec: every
+registered farmer with a location set gets a daily SMS combining
+today's weather with farming advice, plus an early warning if severe
+weather is forecast in the next 2-3 days.
+
+STEP 1 - Turn the scheduler on.
+    In your .env file (or your hosting platform's environment
+    variables), set:
+
+        RUN_SCHEDULER=1
+
+    This is already set by default in Dockerfile and render.yaml, so
+    if you deploy with Docker or to Render you don't need to do
+    anything extra. For local testing, add the line to .env and
+    restart the app (python app.py).
+
+STEP 2 - What it does, and when.
+    Once RUN_SCHEDULER=1 is set, two background jobs start inside the
+    Flask process (see services/scheduler.py):
+
+        - Every day at 07:00 IST:
+            For every farmer with a saved location, fetch current
+            weather + a 3-day-ahead severe weather scan from
+            OpenWeatherMap, combine it with their latest disease
+            diagnosis (if they've uploaded a photo in the last 7
+            days) and their crop's growth stage, and text them the
+            combined recommendation in English + Hindi + their native
+            language. If severe weather is detected in the next 2-3
+            days, this is flagged clearly at the start of the message.
+
+        - Every Monday at 08:00 IST:
+            Any farmer who hasn't uploaded a photo in 7+ days gets a
+            reminder SMS asking them to upload one.
+
+STEP 3 - Test it immediately without waiting for 7am.
+    Rather than waiting for the schedule, you can trigger the same
+    logic manually to see it work right now. With the backend
+    running and your .env filled in, open a second terminal in the
+    agritwin-backend folder and run:
+
+        python -c "
+from app import create_app
+from services.scheduler import daily_update_job
+app = create_app()
+daily_update_job(app)
+print('Daily weather SMS job ran - check /api/sms/history for each farmer, or your phone.')
+"
+
+    This immediately sends the same daily weather SMS to every
+    registered farmer with a location set, exactly as the 7am job
+    would - useful for demoing "today's weather SMS" without waiting.
+
+STEP 4 - Confirm delivery.
+    - In the website, go to SMS History - each message shows a
+      status badge: "sent" (delivered to the SMS provider), "failed"
+      (provider rejected it - check TWILIO_*/MSG91_* credentials in
+      .env), or "queued" (rare, means it's mid-send).
+    - Check your phone - a real SMS provider account (Twilio/MSG91)
+      with credits and a verified "from" number is required for
+      messages to actually leave the server. Without a configured
+      provider, messages are still generated and logged (status:
+      "failed") so you can see exactly what would have been sent.
+
+STEP 5 - Running the scheduler in production properly.
+    Running it inside the same process as the web server (as
+    RUN_SCHEDULER=1 does) is fine for a hackathon demo or small
+    deployment. For real production traffic with many farmers, move
+    daily_update_job and weekly_photo_reminder_job (both in
+    services/scheduler.py) into a separate scheduled process instead
+    - e.g. a Render "Cron Job" that runs:
+
+        python -c "from app import create_app; from services.scheduler import daily_update_job; daily_update_job(create_app())"
+
+    once a day, rather than relying on APScheduler inside the web
+    dyno (which restarts/sleeps on some hosting free tiers and could
+    miss the scheduled time).
+
+
+--------------------------------------------------------------------
+QUICK TROUBLESHOOTING
+--------------------------------------------------------------------
+"Could not reach backend at http://localhost:5000/api"
+    -> The Flask server (Part 1, step 4) isn't running, or you opened
+       the frontend from a different machine than the backend.
+
+"Farmer location not set" on the Weather tab
+    -> Re-register or edit your profile with latitude/longitude set
+       (the "Use my location" button in the register form does this
+       automatically if you allow browser location access).
+
+Weather tab shows an error even with location set
+    -> OPENWEATHER_API_KEY is missing or not yet active in .env
+       (new OpenWeatherMap keys can take up to ~2 hours to activate
+       after signup).
+
+SMS status always shows "failed"
+    -> TWILIO_* or MSG91_* credentials in .env are missing, wrong, or
+       the account has no balance / the "from" number isn't verified
+       for your target country.
+
+"AI detection failed"
+    -> The uploaded file isn't a readable image, or opencv-python-
+       headless didn't install correctly - re-run:
+           pip install opencv-python-headless --break-system-packages
+====================================================================

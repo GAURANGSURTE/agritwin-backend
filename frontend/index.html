@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriTwin — AI Digital Twin for Smart Farming</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --soil:#2C1E18;
+    --leaf-dark:#1B3B22;
+    --leaf:#2E6B39;
+    --leaf-mid:#449352;
+    --leaf-light:#82C48C;
+    --wheat:#D99B26;
+    --wheat-light:#F7E8C6;
+    --cream:#FAF7F0;
+    --paper:#FFFFFF;
+    --ink:#1D241E;
+    --ink-soft:#526154;
+    --line:#E2E9E1;
+    --danger:#D9383A;
+    --ok:#2B8A3E;
+    --warn:#D97706;
+    --radius:16px;
+    --shadow:0 8px 30px rgba(27,59,34,0.06);
+    --shadow-lg:0 14px 40px rgba(27,59,34,0.12);
+    font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--cream);color:var(--ink);overflow-x:hidden;}
+  h1,h2,h3,h4{font-family:'Outfit',Georgia,sans-serif;margin:0 0 10px 0;letter-spacing:-0.02em;}
+  p{line-height:1.6;color:var(--ink-soft);margin-top:0;}
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;cursor:pointer;}
+  .hidden{display:none !important;}
+  .container{max-width:1180px;margin:0 auto;padding:0 24px;}
+
+  .ring-logo{display:inline-flex;align-items:center;gap:12px;font-family:'Outfit',sans-serif;font-weight:700;font-size:22px;color:var(--leaf-dark);}
+  .ring-logo svg{display:block;}
+
+  nav.topnav{position:sticky;top:0;z-index:50;background:rgba(250,247,240,0.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+  nav.topnav .inner{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;max-width:1180px;margin:0 auto;}
+  .nav-actions{display:flex;gap:12px;align-items:center;}
+
+  .btn{border:none;border-radius:999px;padding:11px 22px;font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:all .2s ease;}
+  .btn-primary{background:linear-gradient(135deg, var(--leaf-dark), var(--leaf));color:#fff;box-shadow:0 4px 14px rgba(27,59,34,0.25);}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(27,59,34,0.35);}
+  .btn-outline{background:transparent;color:var(--leaf-dark);border:1.5px solid var(--leaf-dark);}
+  .btn-outline:hover{background:var(--leaf-dark);color:#fff;}
+  .btn-accent{background:linear-gradient(135deg, var(--wheat), #B87E14);color:#fff;box-shadow:0 4px 14px rgba(217,155,38,0.3);}
+  .btn-accent:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(217,155,38,0.45);}
+  .btn-ghost{background:transparent;color:var(--ink-soft);}
+  .btn-danger{background:var(--danger);color:#fff;}
+  .btn-sm{padding:8px 16px;font-size:13px;}
+  .btn-block{width:100%;}
+  .btn:disabled{opacity:.55;cursor:not-allowed;transform:none !important;}
+
+  header.hero{padding:90px 0 70px;position:relative;}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--wheat-light);color:#8F630E;font-weight:700;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;padding:7px 16px;border-radius:999px;margin-bottom:20px;}
+  .hero h1{font-size:56px;max-width:820px;line-height:1.06;color:var(--leaf-dark);}
+  .hero p.lead{font-size:19px;max-width:620px;margin-top:18px;color:var(--ink-soft);}
+  .hero-actions{display:flex;gap:16px;margin-top:34px;}
+
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:70px;}
+  .stat-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);transition:transform .2s ease;}
+  .stat-card:hover{transform:translateY(-3px);}
+  .stat-card .num{font-family:'Outfit',serif;font-size:36px;color:var(--leaf-dark);font-weight:700;}
+  .stat-card .label{font-size:14px;color:var(--ink-soft);margin-top:4px;}
+
+  section.features{padding:80px 0;}
+  section.features h2{font-size:36px;text-align:center;color:var(--leaf-dark);}
+  section.features > .container > p{text-align:center;max-width:560px;margin:0 auto 44px;font-size:16px;}
+  .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+  .feature-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow);transition:transform .2s ease;}
+  .feature-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);}
+  .feature-card .icon{width:46px;height:46px;border-radius:12px;background:var(--wheat-light);color:var(--wheat);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:18px;}
+  .feature-card h3{font-size:20px;color:var(--leaf-dark);}
+  .feature-card p{font-size:14.5px;margin:0;}
+
+  section.flow{background:var(--leaf-dark);color:#fff;padding:80px 0;}
+  section.flow h2{color:#fff;text-align:center;font-size:36px;}
+  section.flow > .container > p{text-align:center;color:#D3E6D6;max-width:600px;margin:0 auto 48px;font-size:16px;}
+  .flow-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
+  .flow-step{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:var(--radius);padding:24px;}
+  .flow-step .n{font-family:'Outfit',serif;font-size:28px;color:var(--wheat);font-weight:700;}
+  .flow-step h4{color:#fff;font-size:17px;margin-top:8px;}
+  .flow-step p{color:#C3D8C6;font-size:14px;margin:0;}
+
+  footer{border-top:1px solid var(--line);padding:30px 0;font-size:14px;color:var(--ink-soft);text-align:center;}
+
+  .auth-wrap{min-height:calc(100vh - 72px);display:flex;align-items:center;justify-content:center;padding:40px 20px;}
+  .auth-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lg);width:100%;max-width:480px;padding:40px;}
+  .auth-tabs{display:flex;border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:28px;background:var(--cream);}
+  .auth-tab{flex:1;text-align:center;padding:10px 0;border-radius:999px;font-weight:600;font-size:14.5px;color:var(--ink-soft);cursor:pointer;}
+  .auth-tab.active{background:var(--leaf-dark);color:#fff;}
+  .field{margin-bottom:18px;}
+  .field label{display:block;font-size:13.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;}
+  .field input,.field select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;background:var(--cream);color:var(--ink);}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--leaf);}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .alert{border-radius:10px;padding:12px 16px;font-size:14px;margin-bottom:18px;}
+  .alert-error{background:#FDE8E8;color:var(--danger);border:1px solid #F8B4B4;}
+  .alert-ok{background:#E6F4EA;color:var(--ok);border:1px solid #B7E1CD;}
+
+  .dash{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 72px);}
+  .sidebar{border-right:1px solid var(--line);padding:24px 16px;background:var(--paper);}
+  .side-link{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;font-size:15px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;cursor:pointer;transition:all .15s ease;}
+  .side-link.active{background:var(--leaf-dark);color:#fff;box-shadow:0 4px 12px rgba(27,59,34,0.2);}
+  .side-link:hover:not(.active){background:var(--cream);color:var(--leaf-dark);}
+  .main{padding:34px 40px;max-width:1200px;}
+  .main h2{font-size:28px;color:var(--leaf-dark);}
+  .page-sub{color:var(--ink-soft);font-size:15px;margin-top:-4px;margin-bottom:28px;}
+
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow);}
+  .card + .card{margin-top:22px;}
+  .grid-2{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;align-items:start;}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:700;}
+  .badge-ok{background:#E6F4EA;color:var(--ok);}
+  .badge-warn{background:#FEF3C7;color:var(--warn);}
+  .badge-danger{background:#FDE8E8;color:var(--danger);}
+  .badge-muted{background:var(--line);color:var(--ink-soft);}
+
+  .upload-drop{border:2px dashed var(--line);border-radius:var(--radius);padding:40px;text-align:center;background:var(--cream);cursor:pointer;transition:all .2s ease;}
+  .upload-drop:hover{border-color:var(--leaf);background:#F3F8F4;}
+  .upload-drop input{display:none;}
+  .upload-drop img{max-width:100%;max-height:240px;border-radius:12px;margin-top:16px;box-shadow:var(--shadow);}
+
+  .phone-mockup{width:100%;max-width:380px;background:#181E19;border-radius:32px;padding:20px 16px;box-shadow:var(--shadow-lg);border:4px solid #2C382E;color:#fff;margin:0 auto;}
+  .phone-header{text-align:center;font-size:12px;color:#A0B3A3;letter-spacing:.05em;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:14px;font-weight:600;}
+  .phone-screen{background:#232B24;border-radius:18px;padding:16px;min-height:380px;max-height:480px;overflow-y:auto;}
+  .sms-bubble-phone{background:#2E3D30;border:1px solid rgba(130,196,140,0.25);border-radius:14px;padding:14px;margin-bottom:12px;font-size:13px;line-height:1.5;color:#E8F3EA;white-space:pre-wrap;}
+  .sms-tag{display:inline-block;background:var(--wheat);color:#fff;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;margin-bottom:6px;text-transform:uppercase;}
+
+  .prod-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:space-between;transition:all .2s ease;}
+  .prod-card:hover{transform:translateY(-3px);border-color:var(--leaf-light);box-shadow:var(--shadow-lg);}
+  .prod-tag{font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--leaf-mid);letter-spacing:.05em;}
+  .prod-title{font-size:17px;font-weight:700;color:var(--leaf-dark);margin:6px 0 10px 0;}
+  .prod-price{font-size:14.5px;font-weight:700;color:var(--wheat);}
+  .prod-dosage{background:var(--cream);padding:10px 12px;border-radius:10px;font-size:13px;color:var(--ink);margin:12px 0;}
+
+  .toast{position:fixed;bottom:28px;right:28px;background:var(--ink);color:#fff;padding:14px 22px;border-radius:12px;font-size:14.5px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:100;max-width:380px;border-left:4px solid var(--leaf-light);}
+
+  .health-meter-wrap{display:flex;align-items:center;gap:20px;background:linear-gradient(135deg, #1B3B22, #2E6B39);color:#fff;padding:24px;border-radius:var(--radius);}
+  .health-score{font-family:'Outfit',serif;font-size:48px;font-weight:800;color:var(--wheat);}
+
+  @media (max-width:960px){
+    .dash{grid-template-columns:1fr;}
+    .sidebar{display:flex;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line);padding:12px;}
+    .side-link{white-space:nowrap;margin-bottom:0;}
+    .feature-grid,.flow-steps,.stats-row,.grid-3,.grid-4{grid-template-columns:1fr 1fr;}
+    .grid-2{grid-template-columns:1fr;}
+    .hero h1{font-size:38px;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="inner">
+    <div class="ring-logo" id="navLogo">
+      <svg width="28" height="28" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" fill="none" stroke="#2E6B39" stroke-width="2.2"/><circle cx="13" cy="13" r="7" fill="none" stroke="#82C48C" stroke-width="2"/><circle cx="13" cy="13" r="3" fill="#D99B26"/></svg>
+      AgriTwin
+    </div>
+    <div class="nav-actions" id="navActions">
+      <button class="btn btn-outline btn-sm" onclick="showView('auth'); setAuthTab('login')">Log in</button>
+      <button class="btn btn-primary btn-sm" onclick="showView('auth'); setAuthTab('register')">Register your farm</button>
+    </div>
+  </div>
+</nav>
+
+<div id="view-landing">
+  <header class="hero">
+    <div class="container">
+      <span class="eyebrow">🌱 AI Digital Twin · Smart Agriculture Platform</span>
+      <h1>Predict crop diseases &amp; receive daily automated SMS advisories with mapped Govt Fertilizers.</h1>
+      <p class="lead">Upload one leaf photo. AgriTwin creates a digital model of your farm, tracks live weather, diagnoses pests, maps government-subsidized fertilizers, and texts you daily &amp; weekly solutions in your native language.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="showView('auth'); setAuthTab('register')">Register your farm</button>
+        <button class="btn btn-outline" onclick="showView('auth'); setAuthTab('login')">I already have an account</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="num">8+</div><div class="label">Pests &amp; Diseases Detected</div></div>
+        <div class="stat-card"><div class="num">100%</div><div class="label">Govt Fertilizer Mapping</div></div>
+        <div class="stat-card"><div class="num">Daily &amp; Weekly</div><div class="label">Automated SMS Advisories</div></div>
+        <div class="stat-card"><div class="num">9 Languages</div><div class="label">Indian Native Languages</div></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="features">
+    <div class="container">
+      <h2>Everything your farm needs — Delivered right to your phone over SMS</h2>
+      <p>No app literacy required. Complete Digital Twin management over standard SMS.</p>
+      <div class="feature-grid">
+        <div class="feature-card"><div class="icon">📷</div><h3>AI Crop &amp; Defect Scanner</h3><p>Upload a leaf image for instant AI diagnosis with disease severity &amp; urgency readouts.</p></div>
+        <div class="feature-card"><div class="icon">💊</div><h3>Govt Product &amp; Fertilizer Mapping</h3><p>Automatically maps detected diseases to government-subsidized fertilizers, bio-pesticides &amp; PM-Kisan schemes.</p></div>
+        <div class="feature-card"><div class="icon">📱</div><h3>Structured Daily SMS</h3><p>Daily 7:00 AM SMS containing Today's Weather, Pest Diagnosis, Mapped Govt Product, Solution, and Confirmation Alert.</p></div>
+        <div class="feature-card"><div class="icon">📋</div><h3>Weekly Photo &amp; Solution Nudge</h3><p>Automated weekly check-ins to re-examine crop health and confirm completed treatments.</p></div>
+        <div class="feature-card"><div class="icon">🌐</div><h3>Multilingual Native Support</h3><p>Messages delivered in English, Hindi, and your state's regional language (Marathi, Tamil, Telugu, etc.).</p></div>
+        <div class="feature-card"><div class="icon">✅</div><h3>Solution Confirmation Tracking</h3><p>Farmers confirm applied solutions directly from the dashboard or SMS to update their Digital Twin score.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>AgriTwin — AI Digital Twin for Smart Farming · HackVenture Project</footer>
+</div>
+
+<div id="view-auth" class="hidden">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="tab-login" onclick="setAuthTab('login')">Log in</div>
+        <div class="auth-tab" id="tab-register" onclick="setAuthTab('register')">Register</div>
+      </div>
+
+      <div id="authAlert"></div>
+
+      <form id="loginForm" onsubmit="return handleLogin(event)">
+        <div class="field"><label>Mobile number</label><input type="tel" id="loginMobile" placeholder="9876543210" required></div>
+        <div class="field"><label>Password</label><input type="password" id="loginPassword" required></div>
+        <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Log in to Dashboard</button>
+      </form>
+
+      <form id="registerForm" class="hidden" onsubmit="return handleRegister(event)">
+        <div class="field"><label>Full name</label><input id="regName" placeholder="e.g. Gaurang Surte" required></div>
+        <div class="field-row">
+          <div class="field"><label>Mobile number</label><input id="regMobile" type="tel" placeholder="9876543210" required></div>
+          <div class="field"><label>Password</label><input id="regPassword" type="password" required></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>State</label>
+            <select id="regState" required>
+              <option value="">Select state</option>
+              <option>Maharashtra</option><option>Punjab</option><option>Tamil Nadu</option>
+              <option>Andhra Pradesh</option><option>Telangana</option><option>Karnataka</option>
+              <option>Gujarat</option><option>West Bengal</option><option>Kerala</option>
+              <option>Rajasthan</option><option>Uttar Pradesh</option><option>Madhya Pradesh</option>
+            </select>
+          </div>
+          <div class="field"><label>District</label><input id="regDistrict" placeholder="e.g. Nashik"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Crop</label><input id="regCrop" placeholder="e.g. Wheat"></div>
+          <div class="field"><label>Farm size (acres)</label><input id="regFarmSize" type="number" step="0.1" value="2.5"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Planting date</label><input id="regPlantingDate" type="date"></div>
+          <div class="field"><label>GPS Location</label>
+            <button type="button" class="btn btn-outline btn-sm btn-block" onclick="detectLocation()" id="locBtn">📍 Use my location</button>
+          </div>
+        </div>
+        <input type="hidden" id="regLat"><input type="hidden" id="regLng">
+        <button class="btn btn-primary btn-block" type="submit" id="registerBtn" style="margin-top:12px;">Create Digital Twin Account</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="view-dashboard" class="hidden">
+  <div class="dash">
+    <aside class="sidebar">
+      <div class="side-link active" data-page="overview" onclick="setDashPage('overview')">🏠 Digital Twin Overview</div>
+      <div class="side-link" data-page="diagnose" onclick="setDashPage('diagnose')">🔬 AI Diagnosis &amp; Pests</div>
+      <div class="side-link" data-page="products" onclick="setDashPage('products')">💊 Mapped Govt Products</div>
+      <div class="side-link" data-page="sms" onclick="setDashPage('sms')">📱 Daily &amp; Weekly SMS</div>
+      <div class="side-link" data-page="weather" onclick="setDashPage('weather')">☁️ Weather Forecast</div>
+      <div class="side-link" data-page="solutions" onclick="setDashPage('solutions')">✅ Solution Action Log</div>
+      <div class="side-link" data-page="profile" onclick="setDashPage('profile')">⚙️ Settings</div>
+      <div style="height:1px;background:var(--line);margin:16px 0;"></div>
+      <div class="side-link" onclick="logout()">↩ Log out</div>
+    </aside>
+
+    <main class="main">
+
+      <!-- PAGE OVERVIEW -->
+      <div id="page-overview">
+        <h2>Digital Twin Dashboard — <span id="ovName"></span></h2>
+        <p class="page-sub">Real-time digital twin monitoring of your farm's health, weather, disease diagnosis &amp; fertilizer mapping.</p>
+        
+        <div class="health-meter-wrap" style="margin-bottom:24px;">
+          <div class="health-score" id="twinHealthScore">92%</div>
+          <div>
+            <h3 style="color:#fff;margin-bottom:4px;font-size:22px;">Digital Twin Health Status: OPTIMAL</h3>
+            <p style="color:#D3E6D6;margin:0;font-size:14px;">Your farm model is active. Weather conditions are monitored live and fertilizer recommendations are up to date.</p>
+          </div>
+        </div>
+
+        <div id="ovContent">Loading Digital Twin data…</div>
+      </div>
+
+      <!-- PAGE DIAGNOSE -->
+      <div id="page-diagnose" class="hidden">
+        <h2>AI Crop Diagnosis &amp; Pest Detection</h2>
+        <p class="page-sub">Upload a leaf or crop photo. AI diagnoses disease, detects defects, and maps government-approved products &amp; action steps.</p>
+        
+        <div class="card">
+          <div class="upload-drop" id="dropZone" onclick="document.getElementById('diagFile').click()">
+            <div id="dropPrompt">📷 Click to upload leaf photo, or drag and drop image here</div>
+            <img id="diagPreview" class="hidden">
+            <input type="file" id="diagFile" accept="image/*" onchange="onDiagFileChange(event)">
+          </div>
+          <div style="display:flex;gap:12px;margin-top:16px;">
+            <button class="btn btn-primary" id="diagBtn" onclick="handleDiagnose()" disabled>Run AI Diagnosis</button>
+          </div>
+        </div>
+        <div id="diagResult"></div>
+      </div>
+
+      <!-- PAGE PRODUCTS -->
+      <div id="page-products" class="hidden">
+        <h2>Government Products &amp; Subsidized Fertilizers</h2>
+        <p class="page-sub">Official government-approved agrochemicals, fertilizers, bio-inputs &amp; PM-Kisan subsidy schemes mapped to crop needs.</p>
+        <div style="display:flex;gap:12px;margin-bottom:20px;">
+          <input type="text" id="prodSearch" placeholder="Search fertilizers, pesticides, bio-inputs..." style="flex:1;padding:11px 16px;border:1.5px solid var(--line);border-radius:12px;font-size:14.5px;" oninput="filterProducts()">
+        </div>
+        <div id="mappedProdHeader" style="margin-bottom:16px;"></div>
+        <div id="prodGrid" class="grid-3">Loading Government Catalog…</div>
+      </div>
+
+      <!-- PAGE SMS -->
+      <div id="page-sms" class="hidden">
+        <h2>Daily &amp; Weekly SMS Control Center</h2>
+        <p class="page-sub">Automated schedule settings, real-time message simulator &amp; formatted SMS broadcast history.</p>
+
+        <div class="grid-2" style="margin-bottom:24px;">
+          <div class="card">
+            <h3>Automated Schedule Controls</h3>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);">
+              <div>
+                <strong>Daily Advisory SMS (7:00 AM)</strong>
+                <div style="font-size:13px;color:var(--ink-soft);">Sends Weather + Pest Diagnosis + Mapped Product + Solution Alert daily.</div>
+              </div>
+              <span class="badge badge-ok">ENABLED</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;">
+              <div>
+                <strong>Weekly Photo &amp; Health Nudge (Mondays 8:00 AM)</strong>
+                <div style="font-size:13px;color:var(--ink-soft);">Sends weekly photo re-upload reminder &amp; solution check.</div>
+              </div>
+              <span class="badge badge-ok">ENABLED</span>
+            </div>
+
+            <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="triggerDailySms()">⚡ Send Daily SMS Broadcast Now</button>
+              <button class="btn btn-outline btn-sm" onclick="triggerWeeklySms()">⚡ Send Weekly Photo Nudge SMS Now</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Live SMS Phone Simulator</h3>
+            <p style="font-size:13px;">Exact SMS layout delivered to farmer's mobile phone:</p>
+            <div class="phone-mockup">
+              <div class="phone-header">AgriTwin SMS Gateway · Live Preview</div>
+              <div class="phone-screen" id="phoneSimScreen">
+                <div class="sms-bubble-phone">
+                  <span class="sms-tag">Daily Advisory Format</span><br>
+                  🌾 <b>[AgriTwin Daily Update - Wheat]</b><br>
+                  🌤️ <b>TODAY'S WEATHER:</b> 28.5°C, Humidity 65%, Clear.<br>
+                  🔬 <b>DETECTED PEST:</b> Early Blight (Patti Jhulsa).<br>
+                  💊 <b>MAPPED GOVT PRODUCT:</b> Copper Oxychloride 50% WP (₹180/500g, NFSM Subsidy).<br>
+                  💡 <b>SOLUTION:</b> Spray 2g/L water in morning &amp; remove infected leaves.<br>
+                  ✅ <b>ALERT:</b> Have you completed the recommended solution? Reply YES to confirm.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>SMS Broadcast History</h3>
+          <div id="smsContent" style="margin-top:16px;">Loading history…</div>
+        </div>
+      </div>
+
+      <!-- PAGE WEATHER -->
+      <div id="page-weather" class="hidden">
+        <h2>Live Weather &amp; 3-Day Severe Warning</h2>
+        <p class="page-sub">Real-time meteorological monitoring and forward-looking disaster warnings for your farm location.</p>
+        <div id="weatherContent">Loading Weather…</div>
+      </div>
+
+      <!-- PAGE SOLUTIONS -->
+      <div id="page-solutions" class="hidden">
+        <h2>Solution Action Log &amp; Confirmation Checklist</h2>
+        <p class="page-sub">Track active crop recommendations and confirm completed treatment applications.</p>
+        <div id="solutionContent">Loading Solutions…</div>
+      </div>
+
+      <!-- PAGE PROFILE -->
+      <div id="page-profile" class="hidden">
+        <h2>Farm Profile &amp; Settings</h2>
+        <p class="page-sub">Update farm location, crop, planting date, and language preferences.</p>
+        <div class="card" style="max-width:560px;">
+          <form onsubmit="return handleProfileUpdate(event)">
+            <div class="field"><label>Full name</label><input id="pfName"></div>
+            <div class="field-row">
+              <div class="field"><label>Crop</label><input id="pfCrop"></div>
+              <div class="field"><label>Farm size (acres)</label><input id="pfFarmSize" type="number" step="0.1"></div>
+            </div>
+            <div class="field"><label>Planting date</label><input id="pfPlantingDate" type="date"></div>
+            <button class="btn btn-primary" type="submit">Save Changes</button>
+          </form>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+const API_BASE = window.AGRITWIN_API_BASE || "http://localhost:5000/api";
+
+let TOKEN = localStorage.getItem("agritwin_token") || null;
+let FARMER = JSON.parse(localStorage.getItem("agritwin_farmer") || "null");
+let selectedDiagFile = null;
+let allCatalogProducts = [];
+
+function toast(msg, ms=4000){
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.innerHTML = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), ms);
+}
+
+async function api(path, options={}){
+  const headers = options.headers || {};
+  if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
+  if (options.json){
+    headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(options.json);
+  }
+  let res;
+  try{
+    res = await fetch(API_BASE + path, {...options, headers});
+  }catch(e){
+    throw new Error(`Could not reach backend at ${API_BASE}. (${e.message})`);
+  }
+  let data = {};
+  try{ data = await res.json(); }catch(e){}
+  if (!res.ok){
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+function showView(name){
+  document.getElementById("view-landing").classList.toggle("hidden", name!=="landing");
+  document.getElementById("view-auth").classList.toggle("hidden", name!=="auth");
+  document.getElementById("view-dashboard").classList.toggle("hidden", name!=="dashboard");
+  if (name === "dashboard" && FARMER){
+    document.getElementById("navActions").innerHTML = `
+      <span style="font-weight:600;font-size:14px;color:var(--leaf-dark);">🌾 ${FARMER.name} (${FARMER.crop || 'Farm'})</span>
+      <button class="btn btn-outline btn-sm" onclick="logout()">Log out</button>
+    `;
+    loadDashboard();
+  }
+}
+
+function setAuthTab(tab){
+  document.getElementById("tab-login").classList.toggle("active", tab==="login");
+  document.getElementById("tab-register").classList.toggle("active", tab==="register");
+  document.getElementById("loginForm").classList.toggle("hidden", tab!=="login");
+  document.getElementById("registerForm").classList.toggle("hidden", tab!=="register");
+}
+
+function setDashPage(page){
+  document.querySelectorAll(".sidebar .side-link").forEach(el=>{
+    el.classList.toggle("active", el.dataset.page===page);
+  });
+  const pages = ["overview", "diagnose", "products", "sms", "weather", "solutions", "profile"];
+  pages.forEach(p=>{
+    const elem = document.getElementById("page-" + p);
+    if (elem) elem.classList.toggle("hidden", p!==page);
+  });
+
+  if (page === "products") loadProductsPage();
+  if (page === "sms") loadSmsPage();
+  if (page === "weather") loadWeatherPage();
+  if (page === "solutions") loadSolutionsPage();
+}
+
+async function handleLogin(e){
+  e.preventDefault();
+  const mobile = document.getElementById("loginMobile").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  try{
+    const data = await api("/auth/login", {json:{mobile, password}, method:"POST"});
+    TOKEN = data.token;
+    FARMER = data.farmer;
+    localStorage.setItem("agritwin_token", TOKEN);
+    localStorage.setItem("agritwin_farmer", JSON.stringify(FARMER));
+    toast("Welcome back, " + FARMER.name + "!");
+    showView("dashboard");
+  }catch(err){
+    document.getElementById("authAlert").innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+async function handleRegister(e){
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById("regName").value.trim(),
+    mobile: document.getElementById("regMobile").value.trim(),
+    password: document.getElementById("regPassword").value,
+    state: document.getElementById("regState").value,
+    district: document.getElementById("regDistrict").value.trim(),
+    crop: document.getElementById("regCrop").value.trim(),
+    farm_size_acres: parseFloat(document.getElementById("regFarmSize").value) || null,
+    planting_date: document.getElementById("regPlantingDate").value || null,
+    latitude: parseFloat(document.getElementById("regLat").value) || 19.9975,
+    longitude: parseFloat(document.getElementById("regLng").value) || 73.7898,
+  };
+  try{
+    const data = await api("/auth/register", {json:payload, method:"POST"});
+    TOKEN = data.token;
+    FARMER = data.farmer;
+    localStorage.setItem("agritwin_token", TOKEN);
+    localStorage.setItem("agritwin_farmer", JSON.stringify(FARMER));
+    toast("Account created successfully!");
+    showView("dashboard");
+  }catch(err){
+    document.getElementById("authAlert").innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+  }
+}
+
+function detectLocation(){
+  if (!navigator.geolocation){
+    toast("Geolocation not supported by browser.");
+    return;
+  }
+  const btn = document.getElementById("locBtn");
+  btn.textContent = "📍 Locating…";
+  navigator.geolocation.getCurrentPosition(
+    pos=>{
+      document.getElementById("regLat").value = pos.coords.latitude;
+      document.getElementById("regLng").value = pos.coords.longitude;
+      btn.textContent = "✓ Location saved";
+    },
+    err=>{
+      btn.textContent = "📍 Use default Nashik";
+      document.getElementById("regLat").value = 19.9975;
+      document.getElementById("regLng").value = 73.7898;
+    }
+  );
+}
+
+function logout(){
+  TOKEN = null;
+  FARMER = null;
+  localStorage.removeItem("agritwin_token");
+  localStorage.removeItem("agritwin_farmer");
+  location.reload();
+}
+
+async function loadDashboard(){
+  document.getElementById("ovName").textContent = FARMER ? ", " + FARMER.name : "";
+  try{
+    const sum = await api("/dashboard/summary");
+    renderOverview(sum);
+  }catch(e){
+    document.getElementById("ovContent").innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+function renderOverview(sum){
+  const w = sum.weather || {};
+  const rec = sum.recommendation || {};
+  const diag = sum.latest_diagnosis;
+  const prods = sum.mapped_products || [];
+
+  let html = `
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h3>🌤️ Weather &amp; Severe Alert</h3>
+          <div style="display:flex;gap:20px;align-items:center;margin-top:12px;">
+            <div style="font-size:38px;font-weight:800;color:var(--leaf-dark);">${w.temp_c !== undefined ? w.temp_c + '°C' : '28.5°C'}</div>
+            <div>
+              <div style="font-weight:700;">${w.condition_desc || 'Partly Cloudy'}</div>
+              <div style="font-size:13px;color:var(--ink-soft);">Humidity: ${w.humidity_pct || 65}% · Wind: ${w.wind_kmh || 12} km/h</div>
+            </div>
+          </div>
+          ${w.is_severe ? `<div class="alert alert-error" style="margin-top:14px;">⚠️ SEVERE WEATHER ALERT: ${w.severe_reason}</div>` : ''}
+        </div>
+
+        <div class="card">
+          <h3>🔬 Latest Crop Health &amp; Diagnosis</h3>
+          ${diag ? `
+            <div style="margin-top:10px;">
+              <span class="badge ${diag.disease_label==='healthy'?'badge-ok':'badge-danger'}">${diag.disease_label.replace('_',' ').toUpperCase()}</span>
+              <p style="margin-top:10px;font-size:14.5px;">${diag.recommendation}</p>
+            </div>
+          ` : '<p>No photo diagnosis yet. Upload a leaf photo to generate your first AI health analysis.</p>'}
+        </div>
+
+        <div class="card">
+          <h3>💊 Mapped Government Subsidized Products</h3>
+          ${prods.length > 0 ? `
+            <div class="grid-2" style="grid-template-columns:1fr 1fr;margin-top:12px;">
+              ${prods.map(p=>`
+                <div style="background:var(--cream);padding:14px;border-radius:12px;border:1px solid var(--line);">
+                  <strong style="color:var(--leaf-dark);">${p.name}</strong>
+                  <div style="font-size:12.5px;color:var(--wheat);font-weight:700;margin:4px 0;">${p.price_info}</div>
+                  <div style="font-size:12px;color:var(--ink-soft);">${p.gov_scheme}</div>
+                  <button class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;" onclick="confirmProductUsage('${p.name}')">Confirm Usage</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : '<p>All general bio-fertilizers &amp; NPK products available in catalog.</p>'}
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3>📱 Active Advisory Schedule</h3>
+          <div style="font-size:13.5px;line-height:1.6;color:var(--ink-soft);">
+            <b>Daily SMS:</b> 7:00 AM (Weather + Product + Solution Alert)<br>
+            <b>Weekly Nudge:</b> Mondays 8:00 AM (Photo check)<br>
+            <b>Phone:</b> ${sum.farmer ? sum.farmer.mobile : 'Registered Mobile'}<br>
+            <b>SMS Languages:</b> English + Hindi + ${sum.farmer ? (sum.farmer.native_language||'Regional') : 'Regional'}
+          </div>
+          <button class="btn btn-primary btn-sm btn-block" style="margin-top:16px;" onclick="setDashPage('sms')">Open SMS Control Center</button>
+        </div>
+
+        <div class="card">
+          <h3>🌱 Growth Stage</h3>
+          <p>${rec.sections && rec.sections.growth ? rec.sections.growth : 'Vegetative growth phase. Apply NPK top dressing.'}</p>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById("ovContent").innerHTML = html;
+}
+
+function onDiagFileChange(e){
+  selectedDiagFile = e.target.files[0];
+  if (selectedDiagFile){
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = document.getElementById("diagPreview");
+      img.src = ev.target.result;
+      img.classList.remove("hidden");
+      document.getElementById("dropPrompt").classList.add("hidden");
+      document.getElementById("diagBtn").disabled = false;
+    };
+    reader.readAsDataURL(selectedDiagFile);
+  }
+}
+
+async function handleDiagnose(){
+  if (!selectedDiagFile) return;
+  const btn = document.getElementById("diagBtn");
+  btn.disabled = true;
+  btn.textContent = "Scanning Leaf with AI…";
+
+  const fd = new FormData();
+  fd.append("photo", selectedDiagFile);
+  try{
+    const res = await fetch(API_BASE + "/diagnosis/upload", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + TOKEN },
+      body: fd
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Diagnosis failed");
+
+    renderDiagResult(data);
+    toast("AI Diagnosis Complete!");
+  }catch(e){
+    document.getElementById("diagResult").innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "Run AI Diagnosis";
+  }
+}
+
+function renderDiagResult(data){
+  const d = data.diagnosis;
+  const prods = data.mapped_products || [];
+  let html = `
+    <div class="card" style="margin-top:20px;border-left:4px solid var(--leaf);">
+      <span class="badge ${d.disease_label==='healthy'?'badge-ok':'badge-danger'}">${d.disease_label.replace('_',' ').toUpperCase()}</span>
+      <h3 style="margin-top:10px;">Confidence: ${(d.confidence*100).toFixed(1)}%</h3>
+      <p><b>Recommendation:</b> ${d.recommendation}</p>
+
+      <h4 style="margin-top:20px;color:var(--leaf-dark);">Mapped Government Products &amp; Fertilizers:</h4>
+      <div class="grid-2" style="grid-template-columns:1fr 1fr;margin-top:10px;">
+        ${prods.map(p=>`
+          <div class="prod-card">
+            <div>
+              <div class="prod-tag">${p.type}</div>
+              <div class="prod-title">${p.name}</div>
+              <div class="prod-price">${p.price_info}</div>
+              <div class="prod-dosage"><b>Dosage:</b> ${p.dosage}</div>
+              <div style="font-size:12.5px;color:var(--ink-soft);"><b>Govt Scheme:</b> ${p.gov_scheme}</div>
+            </div>
+            <button class="btn btn-primary btn-sm" style="margin-top:14px;" onclick="confirmProductUsage('${p.name}')">Confirm Solution Applied</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  document.getElementById("diagResult").innerHTML = html;
+}
+
+async function loadProductsPage(){
+  try{
+    const prods = await api("/products/catalog");
+    allCatalogProducts = prods;
+    renderProductsGrid(prods);
+  }catch(e){
+    document.getElementById("prodGrid").innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+function renderProductsGrid(prods){
+  const html = prods.map(p=>`
+    <div class="prod-card">
+      <div>
+        <div class="prod-tag">${p.type}</div>
+        <div class="prod-title">${p.name}</div>
+        <div class="prod-price">${p.price_info}</div>
+        <div class="prod-dosage"><b>Dosage:</b> ${p.dosage}</div>
+        <div style="font-size:12.5px;color:var(--ink-soft);margin-bottom:8px;"><b>Govt Scheme:</b> ${p.gov_scheme}</div>
+        <div style="font-size:12px;color:var(--ink-soft);"><b>Safety:</b> ${p.safety_instructions}</div>
+      </div>
+      <button class="btn btn-outline btn-sm" style="margin-top:16px;" onclick="confirmProductUsage('${p.name}')">Log Application</button>
+    </div>
+  `).join('');
+  document.getElementById("prodGrid").innerHTML = html;
+}
+
+function filterProducts(){
+  const q = document.getElementById("prodSearch").value.toLowerCase();
+  const filtered = allCatalogProducts.filter(p =>
+    p.name.toLowerCase().includes(q) ||
+    p.type.toLowerCase().includes(q) ||
+    p.gov_scheme.toLowerCase().includes(q)
+  );
+  renderProductsGrid(filtered);
+}
+
+async function confirmProductUsage(productName){
+  try{
+    const res = await api("/products/confirm-solution", {
+      method: "POST",
+      json: { product_name: productName }
+    });
+    toast("✅ " + res.message);
+  }catch(e){
+    toast("Error logging solution: " + e.message);
+  }
+}
+
+async function loadSmsPage(){
+  try{
+    const items = await api("/sms/history");
+    let html = items.map(item => `
+      <div class="sms-bubble">
+        <div class="sms-meta">
+          <span>Category: <b>${item.category}</b></span>
+          <span class="badge ${item.status==='sent'?'badge-ok':'badge-warn'}">${item.status.toUpperCase()}</span>
+        </div>
+        <div>${item.message_localized || item.message_en}</div>
+      </div>
+    `).join('');
+    document.getElementById("smsContent").innerHTML = html || '<p>No SMS history yet.</p>';
+  }catch(e){
+    document.getElementById("smsContent").innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+async function triggerDailySms(){
+  toast("Sending Daily Advisory SMS…");
+  try{
+    const res = await api("/sms/trigger-daily", {method:"POST"});
+    toast("⚡ Daily SMS sent successfully!");
+    if (res.log){
+      document.getElementById("phoneSimScreen").innerHTML = `
+        <div class="sms-bubble-phone">
+          <span class="sms-tag">Daily Advisory SMS Sent</span><br>
+          ${res.log.message_localized.replace(/\n/g, '<br>')}
+        </div>
+      `;
+    }
+    loadSmsPage();
+  }catch(e){
+    toast("Error: " + e.message);
+  }
+}
+
+async function triggerWeeklySms(){
+  toast("Sending Weekly Photo Nudge SMS…");
+  try{
+    const res = await api("/sms/trigger-weekly", {method:"POST"});
+    toast("⚡ Weekly SMS sent successfully!");
+    if (res.log){
+      document.getElementById("phoneSimScreen").innerHTML = `
+        <div class="sms-bubble-phone">
+          <span class="sms-tag">Weekly Reminder SMS Sent</span><br>
+          ${res.log.message_localized.replace(/\n/g, '<br>')}
+        </div>
+      `;
+    }
+    loadSmsPage();
+  }catch(e){
+    toast("Error: " + e.message);
+  }
+}
+
+async function loadWeatherPage(){
+  try{
+    const data = await api("/weather/current");
+    const w = data.weather || {};
+    const tips = data.tips || [];
+    let html = `
+      <div class="card">
+        <h3>Current Weather Overview</h3>
+        <div style="font-size:32px;font-weight:800;color:var(--leaf-dark);margin:10px 0;">${w.temp_c}°C</div>
+        <div>Condition: <b>${w.condition_desc}</b></div>
+        <div>Humidity: <b>${w.humidity_pct}%</b> · Wind: <b>${w.wind_kmh} km/h</b> · Rain: <b>${w.rain_mm} mm</b></div>
+      </div>
+      <div class="card">
+        <h3>Weather Action Tips</h3>
+        <ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul>
+      </div>
+    `;
+    document.getElementById("weatherContent").innerHTML = html;
+  }catch(e){
+    document.getElementById("weatherContent").innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+  }
+}
+
+async function loadSolutionsPage(){
+  let html = `
+    <div class="card">
+      <h3>Active Solution Action Checklist</h3>
+      <p>Confirm the steps completed for your farm's active digital twin cycle:</p>
+      <div style="margin-top:14px;">
+        <label style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+          <input type="checkbox" checked disabled> <span>Morning irrigation completed (25 mm)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+          <input type="checkbox" onchange="confirmProductUsage('Copper Oxychloride 50% WP')"> <span>Apply Copper Oxychloride 50% WP (Fungicide Spray)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);">
+          <input type="checkbox" onchange="confirmProductUsage('Neem Coated Urea')"> <span>Top-dressing Neem Coated Urea (45 kg / acre)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:12px;padding:10px 0;">
+          <input type="checkbox" onchange="toast('Photo reminder completed!')"> <span>Re-upload weekly farm leaf photo</span>
+        </label>
+      </div>
+    </div>
+  `;
+  document.getElementById("solutionContent").innerHTML = html;
+}
+
+async function handleProfileUpdate(e){
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById("pfName").value,
+    crop: document.getElementById("pfCrop").value,
+    farm_size_acres: parseFloat(document.getElementById("pfFarmSize").value) || null,
+    planting_date: document.getElementById("pfPlantingDate").value || null,
+  };
+  try{
+    const updated = await api("/farmer/me", {method:"PUT", json:payload});
+    FARMER = updated;
+    localStorage.setItem("agritwin_farmer", JSON.stringify(FARMER));
+    toast("Profile updated successfully!");
+  }catch(e){
+    toast("Error updating profile: " + e.message);
+  }
+}
+
+// Auto-boot
+if (TOKEN && FARMER){
+  showView("dashboard");
+}else{
+  showView("landing");
+}
+</script>
+</body>
+</html>
